@@ -73,16 +73,22 @@ def test_source_with_flat_raw_path():
     assert url == "sessions/2026-04-17T12-00-proj-slug.html"
 
 
-def test_entity_returns_none():
-    assert _compute_site_url("", ("entities", "Foo.md"), "Foo", "entities") is None
+def test_entity_maps_to_section_page():
+    # "build everything": entities now compile to entities/<slug>.html.
+    assert _compute_site_url("", ("entities", "Foo.md"), "Foo", "entities") == "entities/Foo.html"
 
 
-def test_concept_returns_none():
-    assert _compute_site_url("", ("concepts", "RAG.md"), "RAG", "concepts") is None
+def test_concept_maps_to_section_page():
+    assert _compute_site_url("", ("concepts", "RAG.md"), "RAG", "concepts") == "concepts/RAG.html"
 
 
-def test_synthesis_returns_none():
-    assert _compute_site_url("", ("syntheses", "analysis.md"), "analysis", "syntheses") is None
+def test_synthesis_maps_to_section_page():
+    assert _compute_site_url("", ("syntheses", "analysis.md"), "analysis", "syntheses") == "syntheses/analysis.html"
+
+
+def test_question_still_returns_none():
+    # questions/ + comparisons/ are NOT compiled to site pages yet.
+    assert _compute_site_url("", ("questions", "q1.md"), "q1", "questions") is None
 
 
 def test_nav_files_return_none():
@@ -165,9 +171,9 @@ def test_graph_includes_site_urls(tmp_path, monkeypatch):
     assert urls["index"] == "index.html"
     assert urls["proj"] == "projects/proj.html"
     assert urls["session1"] == "sessions/proj/2026-04-17-session1.html"
-    # Entities + concepts get None.
-    assert urls["Foo"] is None
-    assert urls["bar"] is None
+    # Entities + concepts now compile to their own section pages.
+    assert urls["Foo"] == "entities/Foo.html"
+    assert urls["bar"] == "concepts/bar.html"
 
 
 def test_build_graph_verify_site_dir_nulls_missing(tmp_path, monkeypatch):

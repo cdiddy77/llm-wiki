@@ -22,17 +22,21 @@ opens the command palette from any page.
 | 1 | **Home** | `/index.html` | project grid, activity heatmap, token stats, recently updated |
 | 2 | **Projects** | `/projects/index.html` | filterable card grid of every project + freshness badge |
 | 3 | **Sessions** | `/sessions/index.html` | sortable table of every session, agent badge, project, model, tool-call count |
-| 4 | **Models** | `/models/index.html` | structured model-profile cards (provider, pricing, benchmarks) |
-| 5 | **Compare** | `/vs/index.html` | auto-generated vs-pages between AI models |
-| 6 | **Graph** | `/graph.html` | interactive force-directed knowledge graph (vis-network) |
-| 7 | **Docs** | `/docs/index.html` | editorial docs hub — tutorials, references, deployment guides |
-| 8 | **Prototypes** | `/prototypes/index.html` | review-ready UI states (page-shell, article-anatomy, …) for UX iteration |
-| 9 | **Changelog** | `/changelog.html` | Keep-a-Changelog view of `CHANGELOG.md` |
+| 4 | **Entities** | `/entities/index.html` | card grid of every entity page (people, companies, products, tools, libraries) from `wiki/entities/` |
+| 5 | **Concepts** | `/concepts/index.html` | card grid of every concept page (ideas, patterns, frameworks) from `wiki/concepts/` |
+| 6 | **Syntheses** | `/syntheses/index.html` | card grid of saved `/wiki-query` answers from `wiki/syntheses/` (empty-state until seeded) |
+| 7 | **Models** | `/models/index.html` | structured model-profile cards (provider, pricing, benchmarks) |
+| 8 | **Compare** | `/vs/index.html` | auto-generated vs-pages between AI models |
+| 9 | **Graph** | `/graph.html` | interactive force-directed knowledge graph (vis-network); nodes link to their compiled page |
+| 10 | **Docs** | `/docs/index.html` | editorial docs hub — tutorials, references, deployment guides |
+| 11 | **Prototypes** | `/prototypes/index.html` | review-ready UI states (page-shell, article-anatomy, …) for UX iteration |
+| 12 | **Changelog** | `/changelog.html` | Keep-a-Changelog view of `CHANGELOG.md` |
 | — | **Search** | `⌘K` | fuzzy-match command palette over the whole corpus |
 | — | **Theme toggle** | button on the right | light / dark (persists via `localStorage.theme`) |
 
-Mobile: the six middle links collapse into a bottom-nav below 768 px;
-Search + Theme stay in the top bar.
+Mobile: the middle text links collapse into a hamburger drawer below
+1024 px (and a Home/Projects/Sessions bottom-nav below 768 px); Search +
+Theme stay in the top bar.
 
 ---
 
@@ -110,6 +114,31 @@ Clicking a row navigates to `/sessions/<project>/<slug>.html`.
 - **Related** — top-3 similarity matches (from heading/body n-gram)
 - **Sibling files** — `.txt` + `.json` sibling URLs for AI-agent
   consumption
+
+---
+
+## Knowledge sections (Entities · Concepts · Syntheses)
+
+URLs: `/entities/index.html`, `/concepts/index.html`,
+`/syntheses/index.html`
+
+The curated `wiki/` knowledge layer is compiled to browsable site pages
+by `llmwiki/wiki_sections.py` (previously these lived only as markdown +
+graph nodes and clicking them 404'd).
+
+- **Section index** — a card grid of every page in the folder, sorted by
+  title, each card showing a one-line description (frontmatter
+  `description`/`summary`, else the first paragraph). Empty folders
+  render an empty-state instead of a dead link, so the nav tab is always
+  valid — `syntheses/` stays empty until `/wiki-query` saves an answer.
+- **Item page** (`/entities/<Name>.html`, `/concepts/<Name>.html`,
+  `/syntheses/<slug>.html`) — the page body with its `[[wikilinks]]`
+  rewritten to real links across entities, concepts, syntheses,
+  projects, and sessions. Unresolved targets degrade to plain text, never
+  a dead anchor.
+- These pages are indexed in the ⌘K palette and the `/` search, and the
+  Graph viewer's entity/concept/synthesis nodes now link straight to
+  them.
 
 ---
 

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from llmwiki import REPO_ROOT
+from llmwiki.context_md import is_context_file
 
 WIKI_DIR = REPO_ROOT / "wiki"
 GRAPH_DIR = REPO_ROOT / "graph"
@@ -33,8 +34,13 @@ WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]*)?\]\]")
 # Graph clicks on these used to 404 — the viewer now disables the click
 # and shows a tooltip.  We keep the node + edges (for the graph
 # topology) but mark `site_url = None`.
-_NO_SITE_TYPES = {"entities", "concepts", "syntheses", "questions",
-                  "comparisons", "hot", "categories", "projects_meta"}
+# As of the "build everything" change, entities / concepts / syntheses ARE
+# compiled to site pages (see llmwiki/wiki_sections.py), so they're no longer
+# in this set — `_compute_site_url` maps them to `<section>/<slug>.html`.
+_NO_SITE_TYPES = {"questions", "comparisons", "hot", "categories",
+                  "projects_meta"}
+# Wiki sections that DO compile to `site/<folder>/<slug>.html`.
+_SITE_SECTION_TYPES = {"entities", "concepts", "syntheses"}
 # #arch-l7: canonical system-page list lives in llmwiki/_system_pages.py.
 # Graph wants the slug form (already stripped of `.md`); lint wants the
 # filename form. Same set, different shape.
@@ -73,9 +79,14 @@ def _compute_site_url(text: str, rel_parts: tuple[str, ...],
             return None
         rel = rel.removesuffix(".md")
         return f"sessions/{rel}.html"
-    if type_ in _NO_SITE_TYPES:
-        return None
     if slug in _NO_SITE_BASENAMES:
+        return None
+    # entities / concepts / syntheses compile to `<section>/<slug>.html`
+    # (llmwiki/wiki_sections.py). `_verify_site_url` nulls this back out if
+    # the file doesn't actually exist (e.g. a `_context.md`-style page).
+    if type_ in _SITE_SECTION_TYPES:
+        return f"{type_}/{slug}.html"
+    if type_ in _NO_SITE_TYPES:
         return None
     return None
 
@@ -88,6 +99,11 @@ def scan_pages() -> dict[str, dict[str, Any]]:
     for p in sorted(WIKI_DIR.rglob("*.md")):
         slug = p.stem
         if slug in ("README",):
+            continue
+        # `_context.md` folder-metadata files share the stem `_context`, so
+        # every section's collapsed into one bogus node keyed `_context`.
+        # They're navigation hints, not graph pages — skip them.
+        if is_context_file(p):
             continue
         # Type = parent directory name when under sources/entities/concepts/etc.
         try:
@@ -531,7 +547,12 @@ function main() {
       group: n.type,
       title:
         n.type + ' · ' + n.in_degree + ' inbound, ' + n.out_degree + ' outbound' +
-        (n.path ? '\nClick to open ' + n.path : ''),
+        (n.site_url ? '\nClick to open page' : '\nNo compiled page'),
+      // site_url MUST be carried onto the DataSet node: the click handler
+      // and context menu read `node.site_url` (vis only returns the fields
+      // we put here). Without it every click fell through to the "no page"
+      // tooltip — even for sessions that DO have a compiled page.
+      site_url: n.site_url,
       path: n.path,
       type: n.type,
     };

@@ -50,12 +50,16 @@ wiki/categories/*
 # v0.7 (#58): second seed model entity so the auto-gen vs-comparison
 # pipeline has a real pair to render on the demo build.
 !wiki/entities/GPT5.md
-# Project topics (v0.9): `wiki/projects/<slug>.md` is hand-curated
-# per-project metadata (topics, description, homepage). Small, stable,
-# user-curated — committed so the demo build ships with topic chips
-# on every project card. Users can add their own project profiles
-# and they'll be picked up automatically.
-!wiki/projects/
+# Project topics (v0.9): `wiki/projects/<slug>.md` holds per-project
+# metadata (topics, description, homepage). Since #414, `sync` auto-seeds
+# a stub for every newly-discovered project, so the directory contents
+# are user-specific and stay local. Only the demo-build seed profiles
+# below are committed.
+wiki/projects/*
+!wiki/projects/demo-blog-engine.md
+!wiki/projects/demo-ml-pipeline.md
+!wiki/projects/demo-todo-api.md
+!wiki/projects/llm-wiki.md
 
 # Graphify output (AI-powered knowledge graph).
 graphify-out/
@@ -207,4 +211,8 @@ node_modules/
 playwright-report/
 test-results/
 .playwright/
+
+# ─── Local MCP server config ──────────────────────────────────────────────
+# Per-developer MCP wiring. Local to each checkout, not project config.
+.mcp.json
 

@@ -811,6 +811,9 @@ def nav_bar(active: str, link_prefix: str = "") -> str:
 {drawer_link("index.html", "Home", "home")}
 {drawer_link("projects/index.html", "Projects", "projects")}
 {drawer_link("sessions/index.html", "Sessions", "sessions")}
+{drawer_link("entities/index.html", "Entities", "entities")}
+{drawer_link("concepts/index.html", "Concepts", "concepts")}
+{drawer_link("syntheses/index.html", "Syntheses", "syntheses")}
 {drawer_link("graph.html", "Graph", "graph")}
 {drawer_link("docs/index.html", "Docs", "docs")}
 {drawer_link("changelog.html", "Changelog", "changelog")}
@@ -830,6 +833,9 @@ def nav_bar(active: str, link_prefix: str = "") -> str:
       {link("index.html", "Home", "home")}
       {link("projects/index.html", "Projects", "projects")}
       {link("sessions/index.html", "Sessions", "sessions")}
+      {link("entities/index.html", "Entities", "entities")}
+      {link("concepts/index.html", "Concepts", "concepts")}
+      {link("syntheses/index.html", "Syntheses", "syntheses")}
       {link("graph.html", "Graph", "graph")}
       {link("docs/index.html", "Docs", "docs")}
       {link("changelog.html", "Changelog", "changelog")}
@@ -2002,6 +2008,7 @@ def build_search_index(
     out_dir: Path,
     *,
     search_mode: str = "auto",
+    extra_entries: Optional[list[dict[str, Any]]] = None,
 ) -> Path:
     """Build a chunked search index for lazy loading (#47).
 
@@ -2126,6 +2133,13 @@ def build_search_index(
                 "model": "",
                 "body": first_para[:300],
             })
+
+    # Wiki knowledge-layer pages (entities / concepts / syntheses + their
+    # section indexes) compiled by `compile_wiki_sections`. Threaded in here
+    # so they're reachable from the ⌘K palette and the `/` search like any
+    # other page.
+    if extra_entries:
+        meta_entries.extend(extra_entries)
 
     # v1.0 (#161): aggregate facet counts across all session chunks so the
     # client can render filter checkboxes without scanning the full index.
@@ -2522,8 +2536,24 @@ def build_site(
         + (", changelog.html" if cl_path else "")
     )
 
+    # Curated wiki knowledge layer (entities / concepts / syntheses). Rendered
+    # BEFORE the search index (so the new pages are indexed) and BEFORE the
+    # graph copy (so the graph's site_url verification finds the compiled
+    # files and offers clickable nodes instead of "no page" tooltips).
+    wiki_search_entries: list[dict[str, Any]] = []
+    try:
+        from llmwiki.wiki_sections import compile_wiki_sections
+        wiki_paths, wiki_search_entries = compile_wiki_sections(out_dir, sources, groups)
+        if wiki_paths:
+            print(f"  wrote {len(wiki_paths)} wiki pages (entities/concepts/syntheses)")
+    except (OSError, ValueError, RuntimeError) as e:
+        print(f"  warning: wiki section render failed: {e}", file=sys.stderr)
+
     # Search index (chunked — #47) + tree/flat auto-routing (#53)
-    idx_path = build_search_index(sources, groups, out_dir, search_mode=search_mode)
+    idx_path = build_search_index(
+        sources, groups, out_dir, search_mode=search_mode,
+        extra_entries=wiki_search_entries,
+    )
 
     # v0.4: AI-consumable exports (llms.txt, llms-full.txt, graph.jsonld,
     # sitemap.xml, rss.xml, robots.txt, ai-readme.md)

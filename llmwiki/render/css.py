@@ -100,7 +100,11 @@ kbd { display: inline-block; padding: 2px 6px; font-family: var(--mono); font-si
 .nav-inner { max-width: 1080px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .nav-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; color: var(--text); text-decoration: none; flex-shrink: 0; }
 .nav-brand:hover { text-decoration: none; }
-.nav-links { display: flex; align-items: center; gap: 16px; }
+.nav-links { display: flex; align-items: center; gap: 14px; min-width: 0; }
+/* The desktop nav carries 9 section tabs (Home … Syntheses … Changelog) plus
+   Search + Theme. Below ~1180px that overflows the 1080px container, so trim
+   the inter-link gap before the 1024 hamburger breakpoint kicks in. */
+@media (max-width: 1180px) { .nav-links { gap: 10px; } .nav-links a { font-size: 0.82rem; } }
 .nav-links a { color: var(--text-secondary); font-size: 0.86rem; font-weight: 500; text-decoration: none; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
 /* #385 S3: --accent is already bumped to #a78bfa in dark mode so the active

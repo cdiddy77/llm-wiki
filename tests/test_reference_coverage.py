@@ -142,6 +142,7 @@ def test_slash_reference_counts_correctly():
 # listed here will fail — update the list AND the UI reference.
 EXPECTED_NAV_KEYS = {
     "home", "projects", "sessions",
+    "entities", "concepts", "syntheses",
     "graph", "docs", "changelog",
 }
 
@@ -169,7 +170,9 @@ def test_build_py_nav_keys_match_expected_set():
 def test_ui_reference_lists_every_nav_item():
     ui_text = UI_REF.read_text(encoding="utf-8")
     for label in (
-        "Home", "Projects", "Sessions", "Models", "Compare",
+        "Home", "Projects", "Sessions",
+        "Entities", "Concepts", "Syntheses",
+        "Models", "Compare",
         "Graph", "Docs", "Prototypes", "Changelog",
     ):
         assert f"**{label}**" in ui_text, (
