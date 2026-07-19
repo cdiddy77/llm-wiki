@@ -7,7 +7,6 @@ to the network unless the user explicitly passes --host 0.0.0.0.
 from __future__ import annotations
 
 import http.server
-import socketserver
 import webbrowser
 from pathlib import Path
 
@@ -51,8 +50,19 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         super().send_error(code, message, explain)
 
 
-class _ReusableTCPServer(socketserver.TCPServer):
+class _ReusableTCPServer(http.server.ThreadingHTTPServer):
+    """Threaded so one slow/stalled client can't block the whole server.
+
+    The stdlib default ``request_queue_size`` (the listen backlog) is 5, which
+    a browser opening ~6 parallel connections through a laggy SSH tunnel can
+    exhaust — new connects then get dropped and the site appears "wedged".
+    Bump the backlog and serve each connection on its own daemon thread so the
+    accept loop never blocks on a single request.
+    """
+
     allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
 
 
 def serve_site(

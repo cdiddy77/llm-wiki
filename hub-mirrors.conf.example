@@ -1,0 +1,16 @@
+# hub-mirrors.conf — machines to pull Claude Code sessions from (rsync/SSH).
+# Copy to hub-mirrors.conf (gitignored) and edit. One machine per line:
+#
+#   <label>   <rsync-source>
+#
+# <label>        becomes ~/llmwiki-stores/<label>/projects on the hub, which
+#                you then list under adapters.claude_code.roots in config.json.
+# <rsync-source> is any rsync/SSH source. A path relative to the remote login
+#                home needs no leading slash. Keep the TRAILING slash so rsync
+#                copies the directory's CONTENTS.
+#
+# Prereqs: SSH key auth from the hub to each machine (BatchMode, no password).
+#
+# laptop-a   charles@laptop-a.local:.claude/projects/
+# desktop    charles@192.168.1.20:.claude/projects/
+# work-mac   charles@work-mac.lan:.claude/projects/

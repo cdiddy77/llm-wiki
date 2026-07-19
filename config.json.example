@@ -1,0 +1,22 @@
+{
+  "_comment": "Personal, machine-specific overrides for the HUB machine. Copy to ./config.json (gitignored) and edit. This file is OVERLAID on examples/sessions_config.json — you only need the sections you actually change.",
+
+  "adapters": {
+    "claude_code": {
+      "_comment": "Every directory that contains Claude Code PROJECT folders (each folder holds <project>/<session-uuid>.jsonl). List your LOCAL store plus one mirror dir per other machine. '~' expands to the hub user's home. When 'roots' is present it is used verbatim, so include ~/.claude/projects explicitly if this machine also runs Claude Code.",
+      "roots": [
+        "~/.claude/projects",
+        "~/llmwiki-stores/laptop-a/projects",
+        "~/llmwiki-stores/desktop/projects"
+      ]
+    },
+
+    "codex_cli": {
+      "_comment": "Optional — same idea for Codex CLI. Delete this block if you don't use Codex.",
+      "roots": [
+        "~/.codex/sessions",
+        "~/llmwiki-stores/laptop-a/codex/sessions"
+      ]
+    }
+  }
+}

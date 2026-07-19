@@ -55,6 +55,30 @@ DEFAULT_CONFIG: dict[str, Any] = {
 
 # ─── config + state ────────────────────────────────────────────────────────
 
+def _overlay_config(cfg: dict[str, Any], path: Path) -> bool:
+    """Shallow-merge the JSON at ``path`` onto ``cfg`` in place.
+
+    Per-section ``dict.update`` so a partial override file only needs the
+    sections it changes. Returns True if the file was read (even if empty),
+    False if it doesn't exist. A malformed file is reported and skipped.
+    """
+    if not path.exists():
+        return False
+    try:
+        user = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        print(f"  warning: bad config {path}: {e}", file=sys.stderr)
+        return True
+    if not isinstance(user, dict):
+        return True
+    for section, value in user.items():
+        if isinstance(value, dict) and isinstance(cfg.get(section), dict):
+            cfg[section].update(value)
+        else:
+            cfg[section] = value
+    return True
+
+
 def load_config(path: Path) -> dict[str, Any]:
     # #arch-l6 (#628): the json.loads(json.dumps(...)) idiom was a
     # round-trip deep-copy from the era before copy.deepcopy was a
@@ -62,17 +86,17 @@ def load_config(path: Path) -> dict[str, Any]:
     # implicit "JSON-serializable types only" constraint.
     import copy
     cfg: dict[str, Any] = copy.deepcopy(DEFAULT_CONFIG)
-    if path.exists():
-        try:
-            user = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as e:
-            print(f"  warning: bad config {path}: {e}", file=sys.stderr)
-            return cfg
-        for section, value in user.items():
-            if isinstance(value, dict) and isinstance(cfg.get(section), dict):
-                cfg[section].update(value)
-            else:
-                cfg[section] = value
+    _overlay_config(cfg, path)
+    # #multi-root: a gitignored ``./config.json`` in the repo root overlays
+    # the shipped base config so machine-specific settings (adapter roots,
+    # a personal hub layout) live outside version control — the behaviour
+    # examples/sessions_config.json already documents and .gitignore already
+    # anticipates. Gated to the canonical config path so callers that pass an
+    # explicit config_file (tests, alternate checkouts) are honoured verbatim.
+    if path == DEFAULT_CONFIG_FILE:
+        local = REPO_ROOT / "config.json"
+        if local.resolve() != path.resolve():
+            _overlay_config(cfg, local)
     # Auto-detect username if not set. #489: be careful here.
     #
     # The previous logic was `os.environ["USER"] or Path.home().name`.

@@ -208,3 +208,9 @@ playwright-report/
 test-results/
 .playwright/
 
+
+# Multi-machine hub — personal, machine-specific (see docs/guides/multi-machine-hub.md)
+hub-mirrors.conf
+.hub-sync.log
+
+integrations/systemd/

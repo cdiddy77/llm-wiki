@@ -93,3 +93,63 @@ def test_claude_code_project_slug_fallback():
     p = adapter.session_store_path / "random-project" / "s.jsonl"
     slug = adapter.derive_project_slug(p)
     assert slug  # any non-empty string is acceptable
+
+
+# ── multi-root discovery (#multi-root: aggregate stores from many machines) ──
+
+
+def _seed_session(root, project_dir, name="s.jsonl"):
+    """Create <root>/<project_dir>/<name> with one minimal jsonl record."""
+    d = root / project_dir
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / name
+    f.write_text('{"type":"user","message":{"role":"user","content":"hi"}}\n',
+                 encoding="utf-8")
+    return f
+
+
+def test_claude_code_roots_default_when_unconfigured():
+    """No config → roots is exactly the single default store (back-compat)."""
+    adapter = ClaudeCodeAdapter()
+    assert adapter.roots == [ClaudeCodeAdapter.session_store_path]
+
+
+def test_claude_code_roots_read_from_config(tmp_path):
+    """adapters.claude_code.roots is honored verbatim (and expanded)."""
+    a = tmp_path / "hub" / "laptop-a" / "projects"
+    b = tmp_path / "hub" / "desktop" / "projects"
+    cfg = {"adapters": {"claude_code": {"roots": [str(a), str(b)]}}}
+    adapter = ClaudeCodeAdapter(cfg)
+    assert adapter.roots == [a, b]
+
+
+def test_claude_code_discovers_across_multiple_roots(tmp_path):
+    a = tmp_path / "laptop-a" / "projects"
+    b = tmp_path / "desktop" / "projects"
+    fa = _seed_session(a, "-Users-alice-dev-production-draft-webapp")
+    fb = _seed_session(b, "-Users-bob-dev-production-draft-api")
+    cfg = {"adapters": {"claude_code": {"roots": [str(a), str(b)]}}}
+    adapter = ClaudeCodeAdapter(cfg)
+    found = adapter.discover_sessions()
+    assert fa in found and fb in found
+    assert len(found) == 2
+
+
+def test_claude_code_discovery_dedupes_overlapping_roots(tmp_path):
+    """A file reachable via two overlapping roots is emitted once."""
+    parent = tmp_path / "projects"
+    child = parent  # same dir listed twice
+    f = _seed_session(parent, "-Users-alice-dev-production-draft-webapp")
+    cfg = {"adapters": {"claude_code": {"roots": [str(parent), str(child)]}}}
+    adapter = ClaudeCodeAdapter(cfg)
+    found = adapter.discover_sessions()
+    assert found.count(f) == 1
+
+
+def test_claude_code_derive_slug_under_mirror_root(tmp_path):
+    """Slug is derived against whichever configured root contains the file."""
+    mirror = tmp_path / "llmwiki-stores" / "desktop" / "projects"
+    f = _seed_session(mirror, "-Users-bob-Desktop-2026-production-draft-ai-newsletter")
+    cfg = {"adapters": {"claude_code": {"roots": [str(mirror)]}}}
+    adapter = ClaudeCodeAdapter(cfg)
+    assert adapter.derive_project_slug(f) == "ai-newsletter"

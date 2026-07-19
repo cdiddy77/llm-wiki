@@ -811,6 +811,8 @@ def nav_bar(active: str, link_prefix: str = "") -> str:
 {drawer_link("index.html", "Home", "home")}
 {drawer_link("projects/index.html", "Projects", "projects")}
 {drawer_link("sessions/index.html", "Sessions", "sessions")}
+{drawer_link("entities/index.html", "Entities", "entities")}
+{drawer_link("concepts/index.html", "Concepts", "concepts")}
 {drawer_link("graph.html", "Graph", "graph")}
 {drawer_link("docs/index.html", "Docs", "docs")}
 {drawer_link("changelog.html", "Changelog", "changelog")}
@@ -830,6 +832,8 @@ def nav_bar(active: str, link_prefix: str = "") -> str:
       {link("index.html", "Home", "home")}
       {link("projects/index.html", "Projects", "projects")}
       {link("sessions/index.html", "Sessions", "sessions")}
+      {link("entities/index.html", "Entities", "entities")}
+      {link("concepts/index.html", "Concepts", "concepts")}
       {link("graph.html", "Graph", "graph")}
       {link("docs/index.html", "Docs", "docs")}
       {link("changelog.html", "Changelog", "changelog")}
@@ -2507,6 +2511,16 @@ def build_site(
 
     render_projects_index(groups, out_dir)
     render_sessions_index(sources, groups, out_dir)
+
+    # Knowledge layer: render wiki/entities|concepts|comparisons|syntheses|
+    # questions into browsable HTML + per-type indexes. The core build only
+    # renders the session/project layer + model cards; this surfaces the
+    # Karpathy knowledge graph pages on the site with resolved [[wikilinks]].
+    from llmwiki.knowledge_pages import render_knowledge_layer
+    _kcounts = {k: v for k, v in render_knowledge_layer(REPO_ROOT / "wiki", out_dir).items() if v}
+    if _kcounts:
+        print("  wrote knowledge pages: " + ", ".join(f"{v} {k}" for k, v in _kcounts.items()))
+
     render_index(groups, sources, out_dir, synthesis=synthesis)
     cl_path = render_changelog(out_dir)
     # #387 U8: branded 404 page that serve.py returns as the body of any
